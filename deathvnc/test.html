@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DeathVNC Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #222; color: #eee; }
+        #container { width: 800px; height: 600px; background: #333; border-radius: 8px; }
+        button { padding: 10px 20px; margin: 5px; background: #444; color: #eee; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #555; }
+        button:disabled { background: #666; cursor: not-allowed; }
+        #status { margin: 10px 0; padding: 10px; background: #444; border-radius: 4px; }
+        .connected { background: #4a4; }
+        .disconnected { background: #a44; }
+    </style>
+</head>
+<body>
+    <h1>DeathVNC Test Page</h1>
+    <p>Test basic DeathVNC functionality</p>
+    
+    <div id="status" class="disconnected">Status: Disconnected</div>
+    
+    <div>
+        <button id="connect" onclick="connect()">Connect</button>
+        <button id="disconnect" onclick="disconnect()" disabled>Disconnect</button>
+        <button id="ctrlAltDel" onclick="sendCtrlAltDel()" disabled>Ctrl+Alt+Del</button>
+    </div>
+    
+    <div>
+        <label>Server: <input type="text" id="server" value="ws://localhost:6080" style="width: 300px; padding: 8px; background: #333; color: #eee; border: 1px solid #444; border-radius: 4px;"></label>
+        <label>Password: <input type="password" id="password" value="" style="width: 200px; padding: 8px; background: #333; color: #eee; border: 1px solid #444; border-radius: 4px;"></label>
+    </div>
+    
+    <div id="container"></div>
+    
+    <script type="module">
+        import { createDeathVNC } from './src/index.js';
+        
+        let deathvnc = null;
+        
+        function updateStatus(connected) {
+            const statusEl = document.getElementById('status');
+            const connectBtn = document.getElementById('connect');
+            const disconnectBtn = document.getElementById('disconnect');
+            const ctrlAltDelBtn = document.getElementById('ctrlAltDel');
+            
+            if (connected) {
+                statusEl.textContent = 'Status: Connected';
+                statusEl.className = 'connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                ctrlAltDelBtn.disabled = false;
+            } else {
+                statusEl.textContent = 'Status: Disconnected';
+                statusEl.className = 'disconnected';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                ctrlAltDelBtn.disabled = true;
+            }
+        }
+        
+        async function connect() {
+            const server = document.getElementById('server').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                deathvnc = createDeathVNC('#container', {
+                    qualityLevel: 6,
+                    compressionLevel: 2,
+                    background: '#333'
+                });
+                
+                deathvnc.addEventListener('connect', (event) => {
+                    console.log('Connected:', event.detail);
+                    updateStatus(true);
+                });
+                
+                deathvnc.addEventListener('disconnect', (event) => {
+                    console.log('Disconnected');
+                    updateStatus(false);
+                });
+                
+                deathvnc.addEventListener('error', (event) => {
+                    console.error('Error:', event.detail.message);
+                    updateStatus(false);
+                    alert('Error: ' + event.detail.message);
+                });
+                
+                deathvnc.addEventListener('clipboard', (event) => {
+                    console.log('Clipboard:', event.detail.text);
+                });
+                
+                await deathvnc.connect(server, { password });
+                
+            } catch (error) {
+                console.error('Connection failed:', error);
+                alert('Connection failed: ' + error.message);
+                updateStatus(false);
+            }
+        }
+        
+        function disconnect() {
+            if (deathvnc) {
+                deathvnc.disconnect();
+                deathvnc.destroy();
+                deathvnc = null;
+            }
+        }
+        
+        function sendCtrlAltDel() {
+            if (deathvnc) {
+                deathvnc.sendCtrlAltDel();
+            }
+        }
+        
+        // Initial state
+        updateStatus(false);
+    </script>
+</body>
+</html>

@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeathVNC - Browser VNC Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: #282828;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #3a3a3a;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, #ff4444, #ff6666);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff4444, #ff6666);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .nav a {
+            color: #a0a0a0;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        
+        .nav a:hover {
+            color: #fff;
+            background: #3a3a3a;
+        }
+        
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            width: 100%;
+        }
+        
+        .connect-section {
+            background: #282828;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid #3a3a3a;
+        }
+        
+        .connect-section h1 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: #fff;
+        }
+        
+        .connect-section p {
+            color: #a0a0a0;
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #a0a0a0;
+            font-size: 0.9rem;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #ff4444;
+        }
+        
+        .form-group input::placeholder {
+            color: #606060;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(45deg, #ff4444, #ff6666);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        
+        .button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255, 68, 68, 0.3);
+        }
+        
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .button-secondary {
+            background: #3a3a3a;
+        }
+        
+        .button-secondary:hover {
+            background: #4a4a4a;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .button-danger {
+            background: linear-gradient(45deg, #ff4444, #ff6666);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .vnc-container {
+            flex: 1;
+            background: #282828;
+            border-radius: 12px;
+            border: 1px solid #3a3a3a;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .vnc-toolbar {
+            background: #1a1a1a;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #3a3a3a;
+        }
+        
+        .toolbar-left, .toolbar-right {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .toolbar-title {
+            font-size: 0.9rem;
+            color: #a0a0a0;
+        }
+        
+        .toolbar-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #444;
+        }
+        
+        .status-indicator.connected {
+            background: #44ff44;
+            box-shadow: 0 0 6px #44ff44;
+        }
+        
+        .status-indicator.disconnected {
+            background: #ff4444;
+        }
+        
+        .vnc-canvas {
+            flex: 1;
+            cursor: default;
+        }
+        
+        .vnc-canvas:focus {
+            outline: none;
+        }
+        
+        .settings-panel {
+            position: fixed;
+            right: 2rem;
+            bottom: 2rem;
+            background: #282828;
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            max-width: 300px;
+            z-index: 1000;
+        }
+        
+        .settings-panel.hidden {
+            display: none;
+        }
+        
+        .settings-panel h3 {
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .settings-close {
+            background: none;
+            border: none;
+            color: #a0a0a0;
+            cursor: pointer;
+            padding: 0.25rem;
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+        
+        .settings-close:hover {
+            color: #ff4444;
+        }
+        
+        .settings-grid {
+            display: grid;
+            gap: 1rem;
+        }
+        
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .settings-item label {
+            font-size: 0.85rem;
+            color: #a0a0a0;
+        }
+        
+        .settings-item select, .settings-item input {
+            padding: 0.5rem;
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            border-radius: 4px;
+            color: #e0e0e0;
+            font-size: 0.85rem;
+        }
+        
+        .error-message {
+            background: #ff444420;
+            border: 1px solid #ff4444;
+            color: #ff4444;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        .info-box {
+            background: #4444ff20;
+            border: 1px solid #4444ff;
+            color: #4444ff;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .info-box p {
+            margin: 0;
+        }
+        
+        .info-box code {
+            background: #1a1a1a;
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+        
+        .keyboard-hint {
+            background: #282828;
+            border: 1px solid #3a3a3a;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: #a0a0a0;
+        }
+        
+        .keyboard-hint kbd {
+            background: #1a1a1a;
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            border: 1px solid #3a3a3a;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        
+        .touch-hint {
+            display: none;
+        }
+        
+        @media (hover: none) and (pointer: coarse) {
+            .touch-hint {
+                display: block;
+                background: #282828;
+                border: 1px solid #3a3a3a;
+                border-radius: 6px;
+                padding: 1rem;
+                margin-top: 1rem;
+                font-size: 0.85rem;
+                color: #a0a0a0;
+            }
+            
+            .keyboard-hint {
+                display: none;
+            }
+        }
+        
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        
+        .loading-overlay.hidden {
+            display: none;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #3a3a3a;
+            border-top-color: #ff4444;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: #606060;
+            font-size: 0.85rem;
+        }
+        
+        .footer a {
+            color: #ff4444;
+            text-decoration: none;
+        }
+        
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">D</div>
+            <span class="logo-text">DeathVNC</span>
+        </div>
+        <nav class="nav">
+            <a href="https://github.com/uamma1355-bit/Ammage" target="_blank">GitHub</a>
+            <a href="#" id="settings-toggle">Settings</a>
+        </nav>
+    </header>
+    
+    <main class="main">
+        <section class="connect-section">
+            <h1>Connect to Remote Desktop</h1>
+            <p>Enter the VNC server address and credentials to start a remote session.</p>
+            
+            <div class="error-message" id="error-message"></div>
+            
+            <div class="info-box">
+                <p>
+                    <strong>Note:</strong> For servers that don't support WebSockets natively,
+                    use the DeathVNC proxy: <code>ws://your-server:6080</code>
+                </p>
+            </div>
+            
+            <form id="connect-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="server">Server Address</label>
+                        <input 
+                            type="text" 
+                            id="server" 
+                            placeholder="ws://localhost:6080 or vnc://localhost:5900"
+                            required
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="port">Port</label>
+                        <input 
+                            type="number" 
+                            id="port" 
+                            placeholder="6080"
+                            min="1"
+                            max="65535"
+                        >
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="password">Password (optional)</label>
+                        <input 
+                            type="password" 
+                            id="password" 
+                            placeholder="VNC password"
+                            autocomplete="off"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="username">Username (optional)</label>
+                        <input 
+                            type="text" 
+                            id="username" 
+                            placeholder="Username"
+                        >
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="view-only"> 
+                        View only (no input)
+                    </label>
+                </div>
+                
+                <div class="button-group">
+                    <button type="submit" class="button" id="connect-btn">
+                        <span>Connect</span>
+                    </button>
+                    <button type="button" class="button button-secondary" id="disconnect-btn" disabled>
+                        Disconnect
+                    </button>
+                    <button type="button" class="button button-secondary" id="ctrl-alt-del-btn" disabled>
+                        Ctrl+Alt+Del
+                    </button>
+                </div>
+            </form>
+            
+            <div class="keyboard-hint">
+                <p>
+                    <strong>Keyboard Shortcuts:</strong>
+                </p>
+                <p>
+                    Click on the remote desktop to focus, then use your keyboard normally.
+                    <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Del</kbd> can be sent using the button above.
+                </p>
+            </div>
+            
+            <div class="touch-hint">
+                <p>
+                    <strong>Touch Controls:</strong>
+                </p>
+                <p>
+                    Tap to click, double-tap for right-click, long-press for context menu.
+                    Pinch to zoom, swipe to scroll.
+                </p>
+            </div>
+        </section>
+        
+        <section class="vnc-container" id="vnc-container">
+            <div class="vnc-toolbar">
+                <div class="toolbar-left">
+                    <span class="toolbar-title" id="vnc-title">Remote Desktop</span>
+                </div>
+                <div class="toolbar-right">
+                    <span class="toolbar-status">
+                        <span class="status-indicator disconnected" id="status-indicator"></span>
+                        <span id="status-text">Disconnected</span>
+                    </span>
+                </div>
+            </div>
+            <div id="vnc-canvas-container"></div>
+            <div class="loading-overlay" id="loading-overlay">
+                <div class="spinner"></div>
+            </div>
+        </section>
+    </main>
+    
+    <div class="settings-panel hidden" id="settings-panel">
+        <h3>
+            Settings
+            <button class="settings-close" id="settings-close">&times;</button>
+        </h3>
+        <div class="settings-grid">
+            <div class="settings-item">
+                <label for="quality">Quality Level:</label>
+                <select id="quality">
+                    <option value="0">0 - Lowest</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5 - Default</option>
+                    <option value="6" selected>6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9 - Highest</option>
+                </select>
+            </div>
+            <div class="settings-item">
+                <label for="compression">Compression:</label>
+                <select id="compression">
+                    <option value="0">0 - None</option>
+                    <option value="1">1</option>
+                    <option value="2" selected>2 - Default</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9 - Maximum</option>
+                </select>
+            </div>
+            <div class="settings-item">
+                <label for="shared">Shared Session:</label>
+                <select id="shared">
+                    <option value="true" selected>Yes</option>
+                    <option value="false">No</option>
+                </select>
+            </div>
+            <div class="settings-item">
+                <label for="resize">Resize Session:</label>
+                <select id="resize">
+                    <option value="false" selected>No</option>
+                    <option value="true">Yes</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="footer">
+        <p>
+            DeathVNC by DeathLegion Team | 
+            <a href="https://github.com/uamma1355-bit/Ammage">GitHub</a> | 
+            Version 1.0.0
+        </p>
+    </footer>
+    
+    <!-- Load DeathVNC -->
+    <script type="module">
+        import { DeathVNC, createDeathVNC } from '../../src/index.js';
+        
+        // Wait for DOM to be ready
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM elements
+            const connectForm = document.getElementById('connect-form');
+            const serverInput = document.getElementById('server');
+            const portInput = document.getElementById('port');
+            const passwordInput = document.getElementById('password');
+            const usernameInput = document.getElementById('username');
+            const viewOnlyCheckbox = document.getElementById('view-only');
+            const connectBtn = document.getElementById('connect-btn');
+            const disconnectBtn = document.getElementById('disconnect-btn');
+            const ctrlAltDelBtn = document.getElementById('ctrl-alt-del-btn');
+            const vncContainer = document.getElementById('vnc-container');
+            const vncCanvasContainer = document.getElementById('vnc-canvas-container');
+            const vncTitle = document.getElementById('vnc-title');
+            const statusIndicator = document.getElementById('status-indicator');
+            const statusText = document.getElementById('status-text');
+            const errorMessage = document.getElementById('error-message');
+            const loadingOverlay = document.getElementById('loading-overlay');
+            
+            // Settings
+            const settingsPanel = document.getElementById('settings-panel');
+            const settingsToggle = document.getElementById('settings-toggle');
+            const settingsClose = document.getElementById('settings-close');
+            const qualitySelect = document.getElementById('quality');
+            const compressionSelect = document.getElementById('compression');
+            const sharedSelect = document.getElementById('shared');
+            const resizeSelect = document.getElementById('resize');
+            
+            // DeathVNC instance
+            let deathvnc = null;
+            
+            // Show error message
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.classList.add('show');
+                setTimeout(() => {
+                    errorMessage.classList.remove('show');
+                }, 5000);
+            }
+            
+            // Update connection status
+            function updateStatus(connected, connecting = false) {
+                if (connecting) {
+                    statusIndicator.className = 'status-indicator';
+                    statusText.textContent = 'Connecting...';
+                    loadingOverlay.classList.remove('hidden');
+                } else if (connected) {
+                    statusIndicator.className = 'status-indicator connected';
+                    statusText.textContent = 'Connected';
+                    loadingOverlay.classList.add('hidden');
+                } else {
+                    statusIndicator.className = 'status-indicator disconnected';
+                    statusText.textContent = 'Disconnected';
+                    loadingOverlay.classList.add('hidden');
+                }
+                
+                connectBtn.disabled = connecting || connected;
+                disconnectBtn.disabled = !connected;
+                ctrlAltDelBtn.disabled = !connected;
+            }
+            
+            // Build WebSocket URL
+            function buildWebSocketUrl() {
+                let server = serverInput.value.trim();
+                let port = portInput.value.trim();
+                
+                // If server already has protocol
+                if (server.startsWith('ws://') || server.startsWith('wss://')) {
+                    return server;
+                }
+                
+                // If server has port
+                if (server.includes(':')) {
+                    const parts = server.split(':');
+                    server = parts[0];
+                    port = parts[1];
+                }
+                
+                // Default port
+                if (!port) {
+                    port = '6080';
+                }
+                
+                // Build URL
+                return `ws://${server}:${port}`;
+            }
+            
+            // Connect to VNC server
+            async function connect() {
+                try {
+                    const wsUrl = buildWebSocketUrl();
+                    const password = passwordInput.value;
+                    const username = usernameInput.value;
+                    const viewOnly = viewOnlyCheckbox.checked;
+                    
+                    // Create DeathVNC instance
+                    deathvnc = createDeathVNC(vncCanvasContainer, {
+                        viewOnly: viewOnly,
+                        shared: sharedSelect.value === 'true',
+                        resizeSession: resizeSelect.value === 'true',
+                        qualityLevel: parseInt(qualitySelect.value),
+                        compressionLevel: parseInt(compressionSelect.value),
+                        background: '#1a1a1a'
+                    });
+                    
+                    // Setup event handlers
+                    deathvnc.addEventListener('connect', (event) => {
+                        updateStatus(true);
+                        vncTitle.textContent = event.detail.name || 'Remote Desktop';
+                        showError('');
+                    });
+                    
+                    deathvnc.addEventListener('disconnect', (event) => {
+                        updateStatus(false);
+                        vncTitle.textContent = 'Remote Desktop';
+                        if (!event.detail.clean) {
+                            showError('Disconnected from server');
+                        }
+                    });
+                    
+                    deathvnc.addEventListener('error', (event) => {
+                        showError(`Error: ${event.detail.message}`);
+                        updateStatus(false);
+                    });
+                    
+                    deathvnc.addEventListener('clipboard', (event) => {
+                        console.log('Clipboard:', event.detail.text);
+                    });
+                    
+                    deathvnc.addEventListener('bell', () => {
+                        console.log('Bell received');
+                    });
+                    
+                    deathvnc.addEventListener('gesture', (event) => {
+                        console.log('Gesture:', event.detail.type, event.detail.data);
+                    });
+                    
+                    // Update status
+                    updateStatus(false, true);
+                    
+                    // Connect
+                    await deathvnc.connect(wsUrl, {
+                        password: password,
+                        username: username
+                    });
+                    
+                } catch (error) {
+                    showError(`Connection failed: ${error.message}`);
+                    updateStatus(false);
+                }
+            }
+            
+            // Disconnect from VNC server
+            function disconnect() {
+                if (deathvnc) {
+                    deathvnc.disconnect();
+                    deathvnc.destroy();
+                    deathvnc = null;
+                }
+            }
+            
+            // Send Ctrl+Alt+Del
+            function sendCtrlAltDel() {
+                if (deathvnc) {
+                    deathvnc.sendCtrlAltDel();
+                }
+            }
+            
+            // Update settings
+            function updateSettings() {
+                if (deathvnc) {
+                    deathvnc.setQualityLevel(parseInt(qualitySelect.value));
+                    deathvnc.setCompressionLevel(parseInt(compressionSelect.value));
+                    deathvnc.setShared(sharedSelect.value === 'true');
+                    deathvnc.setResizeSession(resizeSelect.value === 'true');
+                }
+            }
+            
+            // Event listeners
+            connectForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                connect();
+            });
+            
+            connectBtn.addEventListener('click', connect);
+            disconnectBtn.addEventListener('click', disconnect);
+            ctrlAltDelBtn.addEventListener('click', sendCtrlAltDel);
+            
+            settingsToggle.addEventListener('click', () => {
+                settingsPanel.classList.toggle('hidden');
+            });
+            
+            settingsClose.addEventListener('click', () => {
+                settingsPanel.classList.add('hidden');
+            });
+            
+            // Update settings when changed
+            qualitySelect.addEventListener('change', updateSettings);
+            compressionSelect.addEventListener('change', updateSettings);
+            sharedSelect.addEventListener('change', updateSettings);
+            resizeSelect.addEventListener('change', updateSettings);
+            
+            // Close settings when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!settingsPanel.contains(e.target) && 
+                    !settingsToggle.contains(e.target) &&
+                    !settingsPanel.classList.contains('hidden')) {
+                    settingsPanel.classList.add('hidden');
+                }
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (deathvnc) {
+                    deathvnc._handleResize();
+                }
+            });
+            
+            // Handle keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                // Ctrl+Alt+Del
+                if (e.ctrlKey && e.altKey && e.key === 'Delete') {
+                    e.preventDefault();
+                    sendCtrlAltDel();
+                }
+            });
+            
+            // Initial state
+            updateStatus(false);
+        });
+    </script>
+</body>
+</html>
